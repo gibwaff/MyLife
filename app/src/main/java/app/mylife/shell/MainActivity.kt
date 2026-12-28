@@ -27,7 +27,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun displayModule(id: String, footer: Int) = runOnUiThread {
             runCatching { moduleView.show(id, footer) }.onFailure {
                 moduleView.close()
-                Toast.makeText(this@MainActivity,it.localizedMessage,Toast.LENGTH_LONG).show()
+                this@MainActivity.notice(it.localizedMessage)
             }
         }
         @JavascriptInterface fun panel(): String = store.panel().orEmpty()
@@ -39,7 +39,7 @@ class MainActivity : Activity() {
                     "catalog" -> startActivityForResult(Intent(this@MainActivity, ModuleCatalogActivity::class.java), 30)
                     "updates" -> startActivity(Intent(this@MainActivity, UpdateActivity::class.java))
                     "history" -> AlertDialog.Builder(this@MainActivity).setTitle("Журнал изменений панели")
-                        .setMessage(store.recent()).setPositiveButton("Закрыть", null).show()
+                        .setMessage(store.recent()).setPositiveButton("Закрыть", null).showStyled()
                     "export" -> startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
                         .putExtra(Intent.EXTRA_TITLE,"MyLife-backup.json"), 20)
@@ -48,7 +48,7 @@ class MainActivity : Activity() {
                         .setNegativeButton("Отмена",null).setPositiveButton("Выбрать файл") { _,_ ->
                             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
                                 .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json"),21)
-                        }.show()
+                        }.showStyled()
                 }
             }
         }
@@ -77,7 +77,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (!isDestroyed) {
                     if (result.isSuccess && requestCode == 21) browser.reload()
-                    Toast.makeText(this, result.exceptionOrNull()?.localizedMessage ?: "Готово",Toast.LENGTH_LONG).show()
+                    notice(result.exceptionOrNull()?.localizedMessage ?: "Готово")
                 }
             }
         }.start()

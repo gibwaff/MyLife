@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "applicationId": "app.mylife.shell",
+  "versionCode": 6,
+  "versionName": "0.4.1",
+  "publishedAt": "2026-12-28T23:54:19.6549175Z",
+  "minSdk": 26,
+  "apkUrl": "MyLife-6.apk",
+  "size": 1824134,
+  "sha256": "4e47b26ec50d56066465e6f86ffb3a26eb4dd3b30754d82be54b7914548b0ada",
+  "signer": "d2abe56d515b72b7f1bbe4bef6ade820987a1a1c21f6c118926a3ac45d1a0e57",
+  "changes": "Обновлён дизайн каталога, вкладки обновлений, кнопок и диалогов MyLife."
+}

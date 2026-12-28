@@ -65,3 +65,10 @@ nav [aria-current] small {color:var(--rose);font-weight:700}
 .tools button {display:block;width:100%;padding:14px 16px;min-height:48px;text-align:left;color:var(--rose)}
 
 .module-icon{width:24px;height:24px;object-fit:contain}
+
+button {border-radius:16px}
+.tools {display:grid;gap:8px;padding:8px}
+.tools button {background:#f8edf2;border-radius:14px;color:#831448;font-weight:600}
+.tools>:not(:last-child) {border-bottom:0}
+.tools button:active,.pill:active {background:#f1d8e3}
+.row button:not(:disabled):active {background:#f4dce6}

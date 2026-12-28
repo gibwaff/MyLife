@@ -1,0 +1,15 @@
+<resources>
+    <style name="MyLifeTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#911C4D</item>
+        <item name="android:windowBackground">#F4F3F6</item>
+        <item name="android:statusBarColor">#F4F3F6</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:alertDialogTheme">@style/MyLifeDialog</item>
+    </style>
+    <style name="MyLifeDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#911C4D</item>
+        <item name="android:textColorPrimary">#2C2229</item>
+    </style>
+</resources>

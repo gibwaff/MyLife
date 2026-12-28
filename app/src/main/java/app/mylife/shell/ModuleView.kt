@@ -73,7 +73,7 @@ internal class ModuleView(private val frame: FrameLayout, private val repository
             }
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
                 close()
-                Toast.makeText(frame.context,"Модуль остановлен. Откройте его снова.",Toast.LENGTH_LONG).show()
+                (frame.context as android.app.Activity).notice("Модуль остановлен. Откройте его снова.")
                 return true
             }
         }
@@ -81,7 +81,7 @@ internal class ModuleView(private val frame: FrameLayout, private val repository
             override fun onRenderProcessUnresponsive(v: WebView, renderer: WebViewRenderProcess?) {
                 if(view===v) {
                     close()
-                    Toast.makeText(frame.context,"Модуль не отвечает. Выберите другую вкладку.",Toast.LENGTH_LONG).show()
+                    (frame.context as android.app.Activity).notice("Модуль не отвечает. Выберите другую вкладку.")
                 }
             }
             override fun onRenderProcessResponsive(v: WebView, renderer: WebViewRenderProcess?) {}
@@ -96,7 +96,7 @@ internal class ModuleView(private val frame: FrameLayout, private val repository
             val raw=message.data.orEmpty()
             if(++requests>100 || raw.length>300000 || queue.queue.remainingCapacity()==0) {
                 close()
-                Toast.makeText(frame.context,"Превышен лимит запросов модуля",Toast.LENGTH_LONG).show()
+                (frame.context as android.app.Activity).notice("Превышен лимит запросов модуля")
                 return@addWebMessageListener
             }
             queue.execute {

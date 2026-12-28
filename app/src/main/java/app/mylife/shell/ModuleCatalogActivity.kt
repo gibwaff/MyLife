@@ -23,37 +23,39 @@ class ModuleCatalogActivity : Activity() {
     private fun dp(value: Int) = (value*resources.displayMetrics.density).toInt()
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     private fun label(value: String, size: Int) = TextView(this).apply { text = value; textSize = size.toFloat(); setTextColor(Color.rgb(48,42,45)) }
-    private fun button(value: String, action: () -> Unit) = Button(this).apply {
+    private fun button(value: String, primary: Boolean=false, action: () -> Unit) = Button(this).apply {
         text = value
         isAllCaps = false
-        setTextColor(accent)
+        roundAction(primary)
         setOnClickListener { if (!busy) action() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val scroll=ScrollView(this).apply { fitsSystemWindows=true; setBackgroundColor(Palette.canvas) }
         val root = column().apply {
-            fitsSystemWindows = true
+
             setPadding(dp(16),dp(12),dp(16),dp(8))
             setBackgroundColor(Color.rgb(244,243,245))
         }
-        setContentView(root)
-        val header = LinearLayout(this)
-        header.addView(label("Каталог модулей",24),LinearLayout.LayoutParams(0,-2,1f))
+        scroll.addView(root)
+        setContentView(scroll)
+        val header = LinearLayout(this).apply { gravity=android.view.Gravity.CENTER_VERTICAL }
+        header.addView(heading("Каталог модулей",28),LinearLayout.LayoutParams(0,-2,1f))
         header.addView(button("Готово") { finish() })
         root.addView(header)
-        search = EditText(this).apply { hint="Поиск по названию или автору"; setSingleLine() }
-        root.addView(search)
+        search = EditText(this).apply { hint="Поиск по названию или автору"; setSingleLine(); roundField() }
+        root.addView(search,block(16))
         controls = LinearLayout(this)
-        root.addView(controls)
-        controls.addView(button("Доступные") { installedOnly=false; render() })
-        controls.addView(button("Установленные") { installedOnly=true; render() })
-        root.addView(button("Источник GitHub") { sourceDialog() })
+        root.addView(controls,block())
+        controls.addView(button("Доступные") { installedOnly=false; render() },LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(3) })
+        controls.addView(button("Установленные") { installedOnly=true; render() },LinearLayout.LayoutParams(0,-2,1f).apply { marginStart=dp(3) })
+        root.addView(button("Источник GitHub") { sourceDialog() },block())
         status=label("",14)
         status.accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
-        root.addView(status)
+        root.addView(status,block())
         cards=column()
-        root.addView(ScrollView(this).apply { addView(cards) })
+        root.addView(cards)
         search.addTextChangedListener(object: TextWatcher {
             override fun afterTextChanged(s: Editable?) { if (!busy) render() }
             override fun beforeTextChanged(s: CharSequence?,start:Int,count:Int,after:Int) {}
@@ -64,18 +66,17 @@ class ModuleCatalogActivity : Activity() {
         render()
     }
     private fun sourceDialog() {
-        val input=EditText(this).apply { hint="owner/repo"; setSingleLine(); setText(repository.repo) }
+        val input=EditText(this).apply { hint="owner/repo"; setSingleLine(); setText(repository.repo); roundField() }
         AlertDialog.Builder(this).setTitle("Репозиторий каталога").setView(input)
             .setMessage("Укажите репозиторий сопровождающего, которому доверяете проверку пакетов.")
             .setNegativeButton("Отмена",null).setPositiveButton("Обновить") { _,_ ->
                 val source=input.text.toString().trim()
                 work("Загрузка индекса…",{ repository.refresh(source) }) { status.text="Каталог обновлён" }
-            }.show()
+            }.showStyled()
     }
     private fun render() {
         cards.removeAllViews()
-        controls.getChildAt(0).isEnabled=installedOnly
-        controls.getChildAt(1).isEnabled=!installedOnly
+        for(i in 0..1) (controls.getChildAt(i) as Button).apply { isSelected=(i==1)==installedOnly; roundAction(isSelected) }
         val installed=repository.installed().objects().associateBy { it.getString("id") }
         val catalog=repository.catalog().objects().associateBy { it.getString("id") }
         val query=search.text.toString().trim()
@@ -87,20 +88,20 @@ class ModuleCatalogActivity : Activity() {
             val id=item.getString("id")
             val local=installed[id]
             val latest=catalog[id]
-            val card=column().apply { setPadding(dp(12),dp(12),dp(12),dp(12)); setBackgroundColor(Color.WHITE) }
+            val card=column().apply { setPadding(dp(18),dp(18),dp(18),dp(18)); background=surface(Color.WHITE,22,true) }
             cards.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
-            card.addView(label(item.getString("name"),22))
-            card.addView(label(details(item),15))
+            card.addView(heading(item.getString("name"),23))
+            card.addView(label(details(item),15).apply { setLineSpacing(dp(3).toFloat(),1f) },block(6))
             if(latest!=null && (local==null || latest.getInt("versionCode")>local.getInt("versionCode"))) {
-                card.addView(button(if(local==null) "Установить" else "Обновить до "+latest.getString("version")) { confirmInstall(latest) })
+                card.addView(button(if(local==null) "Установить" else "Обновить до "+latest.getString("version"),primary=true) { confirmInstall(latest) },block(14))
             }
-            if(local!=null) card.addView(button("Удалить модуль") { confirmRemove(id) })
+            if(local!=null) card.addView(button("Удалить модуль") { confirmRemove(id) },block())
         }
     }
     private fun details(m: JSONObject): String {
         val access=if(m.getJSONArray("permissions").length()==0) "Без разрешений" else "Доступ к собственному хранилищу"
         val size=(m.optLong("size")+1023)/1024
-        return m.getString("author")+" · "+m.getString("version")+" · "+m.getString("license")+"\n"+access+" · "+size+" КиБ\n"+m.getString("sourceUrl")
+        return m.getString("author")+" · "+m.getString("version")+" · "+m.getString("license")+"\n"+access+" · "+size+" КиБ\n"+(if(m.getString("sourceUrl").startsWith("urn:mylife:")) "В комплекте MyLife" else m.getString("sourceUrl"))
     }
     private fun confirmInstall(item: JSONObject) {
         AlertDialog.Builder(this).setTitle(item.getString("name")).setMessage(details(item))
@@ -113,9 +114,9 @@ class ModuleCatalogActivity : Activity() {
                     if(id !in ids && ids.size<6) AlertDialog.Builder(this).setMessage("Добавить модуль на нижнюю панель?")
                         .setNegativeButton("Позже",null).setPositiveButton("Добавить") { _,_ ->
                             setResult(RESULT_OK,Intent().putExtra("pin",id)); finish()
-                        }.show()
+                        }.showStyled()
                 }
-            }.show()
+            }.showStyled()
     }
     private fun confirmRemove(id: String) {
         val erase=CheckBox(this).apply { text="Также удалить записи модуля" }
@@ -123,7 +124,7 @@ class ModuleCatalogActivity : Activity() {
             .setNegativeButton("Отмена",null).setPositiveButton("Удалить") { _,_ ->
                 val removeData=erase.isChecked
                 work("Удаление…",{ repository.uninstall(id,removeData) }) { status.text="Модуль удалён" }
-            }.show()
+            }.showStyled()
     }
     private fun work(message: String, operation: () -> Unit, done: () -> Unit) {
         if(busy) return

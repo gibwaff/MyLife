@@ -23,7 +23,7 @@ class UpdateActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = "Обновления MyLife"
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).apply { setBackgroundColor(Palette.canvas) }
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(padding, padding, padding, padding) }
         scroll.addView(body)
         if (Build.VERSION.SDK_INT >= 30) {
@@ -41,17 +41,24 @@ class UpdateActivity : Activity() {
 
     private fun page(text: String) {
         body.removeAllViews()
-        status = TextView(this).apply { textSize = 18f; setText(text); setPadding(0,padding,0,padding) }
-        body.addView(status)
+        body.addView(heading("Обновления MyLife",30))
+        body.addView(TextView(this).apply { setTextColor(Palette.rose); textSize=15f; setText("Установлена версия "+feed.installed.versionName) },block(4))
+        status = TextView(this).apply {
+            textSize=18f; setTextColor(Palette.ink); setText(text)
+            background=surface(android.graphics.Color.WHITE,22,true)
+            setPadding(padding,padding,padding,padding)
+            accessibilityLiveRegion=android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        body.addView(status,block(22))
     }
-    private fun button(label: String, click: () -> Unit) {
-        body.addView(Button(this).apply { text = label; isAllCaps = false; setOnClickListener { click() } })
+    private fun button(label: String, primary: Boolean=false, click: () -> Unit) {
+        body.addView(Button(this).apply { text = label; roundAction(primary); setOnClickListener { click() } },block())
     }
     private fun settings() {
         page("Репозиторий GitHub или HTTPS-манифест")
-        val field = EditText(this).apply { setSingleLine(); hint = "owner/repo"; setText(feed.address) }
-        body.addView(field)
-        button("Сохранить и проверить") {
+        val field = EditText(this).apply { setSingleLine(); hint = "owner/repo"; setText(feed.address); roundField() }
+        body.addView(field,block())
+        button("Сохранить и проверить",primary=true) {
             val source = field.text.toString()
             page("Проверяем источник…")
             background({ feed.setAddress(source) }) {
@@ -72,7 +79,7 @@ class UpdateActivity : Activity() {
             } catch (e: Exception) {
                 runOnUiThread { if (!isDestroyed && !isFinishing) {
                     page("Не удалось завершить операцию. ${e.localizedMessage.orEmpty()}")
-                    button("Повторить проверку") { checkLatest() }
+                    button("Повторить проверку",primary=true) { checkLatest() }
                     button("Изменить источник") { settings() }
                 } }
             }
@@ -86,7 +93,7 @@ class UpdateActivity : Activity() {
             if (release == null) page("Установлена актуальная версия ${feed.installed.versionName}")
             else {
                 page("Доступна MyLife ${release.name}\n\n${release.changes}")
-                button("Обновить") { startDownload(release) }
+                button("Обновить",primary=true) { startDownload(release) }
                 button("Позже") {
                     feed.prefs.edit().putInt("later", release.code).putLong("until", System.currentTimeMillis() + 86400000)
                         .remove("notified").apply()
@@ -94,7 +101,7 @@ class UpdateActivity : Activity() {
                     finish()
                 }
             }
-            body.addView(TextView(this).apply { text = "Источник: ${feed.address} · Установлена ${feed.installed.versionName}" })
+            body.addView(TextView(this).apply { setTextColor(Palette.ink); text = "Источник · ${feed.address}" },block(16))
             if (Build.VERSION.SDK_INT >= 33 && !getSystemService(NotificationManager::class.java).areNotificationsEnabled())
                 button("Включить уведомления") { requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 8) }
             button("Изменить источник") { settings() }
@@ -110,7 +117,7 @@ class UpdateActivity : Activity() {
         }) { file ->
             pending = file
             page("Обновление проверено")
-            button("Установить") { install(file) }
+            button("Установить",primary=true) { install(file) }
             install(file)
         }
     }

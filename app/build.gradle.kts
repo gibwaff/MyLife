@@ -11,13 +11,13 @@ android {
     }
     defaultConfig {
         applicationId = "app.mylife.shell"
-        val repo = providers.gradleProperty("githubRepo").orElse("").get()
+        val repo = providers.gradleProperty("githubRepo").orElse("gibwaff/MyLife").get()
         require(repo.isEmpty() || repo.matches(Regex("[A-Za-z0-9-]+/[A-Za-z0-9_.-]+")))
         resValue("string", "default_repository", repo)
         minSdk = 26
         targetSdk = 35
-        versionCode = providers.gradleProperty("releaseCode").orElse("5").get().toInt()
-        versionName = providers.gradleProperty("releaseName").orElse("0.4.0").get()
+        versionCode = providers.gradleProperty("releaseCode").orElse("6").get().toInt()
+        versionName = providers.gradleProperty("releaseName").orElse("0.4.1").get()
     }
     signingConfigs {
         if (System.getenv("MYLIFE_KEYSTORE") != null) create("personal") {
