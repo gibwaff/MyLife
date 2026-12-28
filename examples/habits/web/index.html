@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Привычки</title><link rel="stylesheet" href="style.css">
+<script defer src="sdk.js"></script><script defer src="calendar.js"></script><script defer src="app.js"></script></head>
+<body><main><header><span>МОЙ РИТМ</span><h1>Привычки</h1></header>
+<section class="week"><h2>Последние 7 дней</h2><nav id="days" aria-label="Выберите день"></nav><p id="summary"></p></section>
+<div class="heading"><h2 id="date"></h2><button id="new">＋ Создать</button></div>
+<form id="editor" hidden><label>Название<input id="name" required maxlength="80" autocomplete="off"></label>
+<fieldset><legend>Дни недели</legend><div id="schedule"></div></fieldset><button type="submit">Сохранить</button> <button type="button" id="cancel">Отмена</button></form>
+<div id="items"></div><details><summary>Расчёт статистики</summary><label><input type="checkbox" id="wasm"> Использовать WebAssembly</label></details><p role="status" id="message"></p></main></body></html>

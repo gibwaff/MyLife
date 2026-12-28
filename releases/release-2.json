@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "applicationId": "app.mylife.shell",
+  "versionCode": 2,
+  "versionName": "0.2",
+  "publishedAt": "2026-12-27T17:31:14.5049195Z",
+  "minSdk": 26,
+  "apkUrl": "MyLife-2.apk",
+  "size": 1786885,
+  "sha256": "955dc0f95c3e471f43c801c0e0007fe16e78c8c0de3b695fa5b0314ff4679cb5",
+  "signer": "d2abe56d515b72b7f1bbe4bef6ade820987a1a1c21f6c118926a3ac45d1a0e57",
+  "changes": "Добавлены обновления через HTTPS, журнал панели и резервные копии."
+}

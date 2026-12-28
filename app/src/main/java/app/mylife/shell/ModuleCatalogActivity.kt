@@ -1,0 +1,142 @@
+package app.mylife.shell
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.widget.*
+import org.json.JSONObject
+
+class ModuleCatalogActivity : Activity() {
+    private val repository by lazy { ModuleRepository(this,Workspace(this)) }
+    private lateinit var cards: LinearLayout
+    private lateinit var status: TextView
+    private lateinit var search: EditText
+    private lateinit var controls: LinearLayout
+    private var installedOnly = false
+    private var busy = false
+    private val accent = Color.rgb(147,39,86)
+    private fun dp(value: Int) = (value*resources.displayMetrics.density).toInt()
+    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    private fun label(value: String, size: Int) = TextView(this).apply { text = value; textSize = size.toFloat(); setTextColor(Color.rgb(48,42,45)) }
+    private fun button(value: String, action: () -> Unit) = Button(this).apply {
+        text = value
+        isAllCaps = false
+        setTextColor(accent)
+        setOnClickListener { if (!busy) action() }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = column().apply {
+            fitsSystemWindows = true
+            setPadding(dp(16),dp(12),dp(16),dp(8))
+            setBackgroundColor(Color.rgb(244,243,245))
+        }
+        setContentView(root)
+        val header = LinearLayout(this)
+        header.addView(label("Каталог модулей",24),LinearLayout.LayoutParams(0,-2,1f))
+        header.addView(button("Готово") { finish() })
+        root.addView(header)
+        search = EditText(this).apply { hint="Поиск по названию или автору"; setSingleLine() }
+        root.addView(search)
+        controls = LinearLayout(this)
+        root.addView(controls)
+        controls.addView(button("Доступные") { installedOnly=false; render() })
+        controls.addView(button("Установленные") { installedOnly=true; render() })
+        root.addView(button("Источник GitHub") { sourceDialog() })
+        status=label("",14)
+        status.accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
+        root.addView(status)
+        cards=column()
+        root.addView(ScrollView(this).apply { addView(cards) })
+        search.addTextChangedListener(object: TextWatcher {
+            override fun afterTextChanged(s: Editable?) { if (!busy) render() }
+            override fun beforeTextChanged(s: CharSequence?,start:Int,count:Int,after:Int) {}
+            override fun onTextChanged(s: CharSequence?,start:Int,before:Int,count:Int) {}
+        })
+        root.isFocusableInTouchMode=true
+        root.requestFocus()
+        render()
+    }
+    private fun sourceDialog() {
+        val input=EditText(this).apply { hint="owner/repo"; setSingleLine(); setText(repository.repo) }
+        AlertDialog.Builder(this).setTitle("Репозиторий каталога").setView(input)
+            .setMessage("Укажите репозиторий сопровождающего, которому доверяете проверку пакетов.")
+            .setNegativeButton("Отмена",null).setPositiveButton("Обновить") { _,_ ->
+                val source=input.text.toString().trim()
+                work("Загрузка индекса…",{ repository.refresh(source) }) { status.text="Каталог обновлён" }
+            }.show()
+    }
+    private fun render() {
+        cards.removeAllViews()
+        controls.getChildAt(0).isEnabled=installedOnly
+        controls.getChildAt(1).isEnabled=!installedOnly
+        val installed=repository.installed().objects().associateBy { it.getString("id") }
+        val catalog=repository.catalog().objects().associateBy { it.getString("id") }
+        val query=search.text.toString().trim()
+        val rows=(if(installedOnly) installed else catalog).values.filter {
+            it.getString("name").contains(query,true) || it.getString("author").contains(query,true)
+        }
+        status.text=if(rows.isEmpty()) "Модули не найдены" else ""
+        for(item in rows) {
+            val id=item.getString("id")
+            val local=installed[id]
+            val latest=catalog[id]
+            val card=column().apply { setPadding(dp(12),dp(12),dp(12),dp(12)); setBackgroundColor(Color.WHITE) }
+            cards.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
+            card.addView(label(item.getString("name"),22))
+            card.addView(label(details(item),15))
+            if(latest!=null && (local==null || latest.getInt("versionCode")>local.getInt("versionCode"))) {
+                card.addView(button(if(local==null) "Установить" else "Обновить до "+latest.getString("version")) { confirmInstall(latest) })
+            }
+            if(local!=null) card.addView(button("Удалить модуль") { confirmRemove(id) })
+        }
+    }
+    private fun details(m: JSONObject): String {
+        val access=if(m.getJSONArray("permissions").length()==0) "Без разрешений" else "Доступ к собственному хранилищу"
+        val size=(m.optLong("size")+1023)/1024
+        return m.getString("author")+" · "+m.getString("version")+" · "+m.getString("license")+"\n"+access+" · "+size+" КиБ\n"+m.getString("sourceUrl")
+    }
+    private fun confirmInstall(item: JSONObject) {
+        AlertDialog.Builder(this).setTitle(item.getString("name")).setMessage(details(item))
+            .setNegativeButton("Отмена",null).setPositiveButton("Подтвердить") { _,_ ->
+                work("Установка пакета…",{ repository.install(item) }) {
+                    val id=item.getString("id")
+                    val panel=JSONObject(repository.store.panel() ?: "{}").optJSONArray("panel")
+                    val ids=panel?.let { (0 until it.length()).map(it::getString) }.orEmpty()
+                    status.text="Модуль установлен"
+                    if(id !in ids && ids.size<6) AlertDialog.Builder(this).setMessage("Добавить модуль на нижнюю панель?")
+                        .setNegativeButton("Позже",null).setPositiveButton("Добавить") { _,_ ->
+                            setResult(RESULT_OK,Intent().putExtra("pin",id)); finish()
+                        }.show()
+                }
+            }.show()
+    }
+    private fun confirmRemove(id: String) {
+        val erase=CheckBox(this).apply { text="Также удалить записи модуля" }
+        AlertDialog.Builder(this).setTitle("Удалить модуль?").setView(erase)
+            .setNegativeButton("Отмена",null).setPositiveButton("Удалить") { _,_ ->
+                val removeData=erase.isChecked
+                work("Удаление…",{ repository.uninstall(id,removeData) }) { status.text="Модуль удалён" }
+            }.show()
+    }
+    private fun work(message: String, operation: () -> Unit, done: () -> Unit) {
+        if(busy) return
+        busy=true
+        status.text=message
+        Thread {
+            val result=runCatching(operation)
+            runOnUiThread {
+                if(isDestroyed || isFinishing) return@runOnUiThread
+                busy=false
+                render()
+                result.onSuccess { done() }.onFailure { status.text=it.localizedMessage ?: "Операция не выполнена" }
+            }
+        }.start()
+    }
+}

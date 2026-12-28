@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "applicationId": "app.mylife.shell",
+  "versionCode": 4,
+  "versionName": "0.3.0",
+  "publishedAt": "2026-12-28T00:06:47.0819651Z",
+  "minSdk": 26,
+  "apkUrl": "MyLife-4.apk",
+  "size": 1792133,
+  "sha256": "d77dcb41efdff6a646a1d172e2e0fdb2f5ae0892c66f867f5b9ea636fdeb920e",
+  "signer": "d2abe56d515b72b7f1bbe4bef6ade820987a1a1c21f6c118926a3ac45d1a0e57",
+  "changes": "Обновления из публичного репозитория GitHub Releases. Проверка файлов выпуска, обработка лимитов GitHub и выбор источника в библиотеке."
+}

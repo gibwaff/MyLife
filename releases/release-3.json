@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "applicationId": "app.mylife.shell",
+  "versionCode": 3,
+  "versionName": "0.2.1",
+  "publishedAt": "2026-12-27T23:23:21.7194335Z",
+  "minSdk": 26,
+  "apkUrl": "MyLife-3.apk",
+  "size": 1786893,
+  "sha256": "44aa512b7a0e39da9a8206351a962e3589830ae0b80b8461902fc6718057c942",
+  "signer": "d2abe56d515b72b7f1bbe4bef6ade820987a1a1c21f6c118926a3ac45d1a0e57",
+  "changes": "Обновления MyLife, журнал панели и резервные копии. Исправлено размещение иконок при системной навигации Android 15."
+}

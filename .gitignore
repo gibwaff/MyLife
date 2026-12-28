@@ -1,0 +1,16 @@
+.tools/
+.gradle/
+.kotlin/
+**/build/
+**/__pycache__/
+local.properties
+.idea/
+*.iml
+*.keystore
+*.jks
+*.p12
+.env
+.env.*
+releases/*.apk
+releases/.publish.lock
+releases/*.part
