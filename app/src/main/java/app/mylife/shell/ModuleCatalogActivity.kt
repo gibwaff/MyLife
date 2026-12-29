@@ -13,6 +13,7 @@ import org.json.JSONObject
 
 class ModuleCatalogActivity : Activity() {
     private val repository by lazy { ModuleRepository(this,Workspace(this)) }
+    private lateinit var updated:TextView
     private lateinit var cards: LinearLayout
     private lateinit var status: TextView
     private lateinit var search: EditText
@@ -53,6 +54,9 @@ class ModuleCatalogActivity : Activity() {
         root.addView(controls,block())
         controls.addView(button("Доступные") { installedOnly=false; render() },LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(3) })
         controls.addView(button("Установленные") { installedOnly=true; render() },LinearLayout.LayoutParams(0,-2,1f).apply { marginStart=dp(3) })
+        root.addView(button("Обновить каталог",true) { refresh(repository.repo) },block())
+        updated=label("",14)
+        root.addView(updated,block())
         root.addView(button("Источник GitHub") { sourceDialog() },block())
         status=label("",14)
         status.accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -74,10 +78,15 @@ class ModuleCatalogActivity : Activity() {
             .setMessage("Укажите репозиторий сопровождающего, которому доверяете проверку пакетов.")
             .setNegativeButton("Отмена",null).setPositiveButton("Обновить") { _,_ ->
                 val source=input.text.toString().trim()
-                work("Загрузка индекса…",{ repository.refresh(source) }) { status.text="Каталог обновлён" }
+                refresh(source)
             }.showStyled()
     }
+    private fun refresh(source:String) {
+        work("Загрузка индекса…",{ repository.refresh(source) }) { status.text="Каталог обновлён" }
+    }
     private fun render() {
+        updated.text=if(repository.lastRefresh==0L) "Обновите каталог, чтобы увидеть модули сообщества" else
+            "Последнее обновление · "+java.text.DateFormat.getDateTimeInstance().format(java.util.Date(repository.lastRefresh))
         cards.removeAllViews()
         for(i in 0..1) (controls.getChildAt(i) as Button).apply { isSelected=(i==1)==installedOnly; roundAction(isSelected) }
         val installed=repository.installed().objects().associateBy { it.getString("id") }
@@ -102,7 +111,11 @@ class ModuleCatalogActivity : Activity() {
             title.addView(image,LinearLayout.LayoutParams(dp(42),dp(42)).apply { marginEnd=dp(12) })
             title.addView(heading(item.getString("name"),22))
             card.addView(title)
+            card.addView(label(if(repository.isBundled(id)) "В комплекте MyLife" else "Из GitHub",14),block())
             card.addView(label(description(item),16),block())
+            val latest=catalog[id]
+            if(local!=null && latest!=null && latest.getInt("versionCode")>local.getInt("versionCode"))
+                card.addView(button("Обновить до "+latest.getString("version"),true) { confirmInstall(latest) },block())
             card.addView(label(listOf("author","version","license").joinToString(" · ") { item.getString(it) },14),block(4))
             card.addView(button("Подробнее") {
                 listPosition=scroll.scrollY

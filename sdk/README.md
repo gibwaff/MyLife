@@ -55,3 +55,17 @@ rustup target add wasm32-unknown-unknown --toolchain 1.85.0
 rustc +1.85.0 --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C panic=abort -C opt-level=z -C strip=symbols examples/habits/rust/streak.rs -o examples/habits/web/logic.wasm
 node --test tests/habits.test.cjs
 ```
+
+## Каталог сообщества в MyLife 0.7
+
+На телефоне откройте «Библиотека → Каталог модулей → Обновить каталог». На карточке «Счётчики» нажмите «Подробнее → Установить». Последующие версии видны во вкладке «Установленные» после обновления списка. Загрузки требуют интернета, установленные счётчики работают офлайн.
+
+Образец исходников и релизы пакета доступны в [MyLife-counters](https://github.com/gibwaff/MyLife-counters). Для предложения модуля приложите запись SDK и заполните [шаблон каталога](https://github.com/gibwaff/MyLife-catalog/blob/main/.github/pull_request_template.md).
+
+Сопровождающий скачивает пакет по ссылке из предложения, собирает его из указанного тега и сравнивает байты. После ручной проверки исходников, разрешений и лицензии выполните команду из корня MyLife:
+
+```sh
+python sdk/review.py module-index.json proposal.json counters.mylife next-index.json
+```
+
+Первый аргумент содержит действующий полный индекс (для первого выпуска — пустой JSON-массив). Второй — массив из одной записи, созданный упаковщиком через --index. Команда проверяет состав пакета, метаданные, принадлежность ссылки, контрольные суммы и рост версии. Только после успеха публикуйте новый полный индекс под именем module-index.json в стабильном релизе каталога и назначайте релиз Latest.

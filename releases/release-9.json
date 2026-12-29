@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "applicationId": "app.mylife.shell",
+  "versionCode": 9,
+  "versionName": "0.7.0",
+  "publishedAt": "2026-12-29T19:13:15.8260500Z",
+  "minSdk": 26,
+  "apkUrl": "MyLife-9.apk",
+  "size": 1836811,
+  "sha256": "203f0ad89e30a37b6d0290409bd7e26343ae315bb0d35ef009003f1ebc44f6cf",
+  "signer": "d2abe56d515b72b7f1bbe4bef6ade820987a1a1c21f6c118926a3ac45d1a0e57",
+  "changes": "Каталог сообщества, обновление списка одним нажатием и независимые обновления модулей."
+}

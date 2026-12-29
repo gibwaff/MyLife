@@ -20,7 +20,9 @@ internal class ModuleRepository(val context: Context, val store: Workspace) {
     private val github = GitHubChannel(prefs)
     private val root = File(context.filesDir,"module-packages").apply { mkdirs() }
     private companion object { val packageLock=Any(); val bundled=mapOf("example.habits" to "habits.mylife","example.tasks" to "tasks.mylife") }
-    val repo get() = prefs.getString("repo","").orEmpty()
+    val repo get() = prefs.getString("repo",null)?.takeIf { it.isNotBlank() } ?: context.getString(R.string.community_repository)
+    val lastRefresh get()=prefs.getLong("updated",0)
+    fun isBundled(id:String)=id in bundled
     fun catalog(): JSONArray {
         val list = JSONArray(context.assets.open("catalog/index.json").bufferedReader().use { it.readText() })
         JSONArray(prefs.getString("index","[]")).objects().filterNot { it.getString("id") in bundled }.forEach { list.put(it) }
@@ -30,19 +32,24 @@ internal class ModuleRepository(val context: Context, val store: Workspace) {
         require(GitHubChannel.validRepo(source)) { "Введите owner/repo" }
         val url = URI("https://github.com/$source/releases/latest/download/module-index.json")
         val data = github.readAsset(url) { JSONArray(it.limitedBytes(262144).toString(Charsets.UTF_8)) }
+        acceptIndex(source,data)
+    }
+    internal fun acceptIndex(source:String,data:JSONArray) {
         require(data.length() <= 300)
+        val owners=catalog().objects().associate { it.getString("id") to it.getString("sourceUrl") }
         val ids = bundled.keys.toMutableSet()
         data.objects().forEach {
             validate(it)
             require(ids.add(it.getString("id"))) { "Повторяющийся ID" }
             require(it.getLong("size") in 1..4194304) { "Некорректный размер пакета" }
             val repo = it.getString("sourceUrl")
+            require(owners[it.getString("id")]?.let { owner -> owner==repo } != false) { "ID закреплён за другим репозиторием" }
             require(repo.startsWith("https://github.com/") && GitHubChannel.validRepo(repo.removePrefix("https://github.com/")))
             require(it.getString("url").startsWith("$repo/releases/download/") &&
                 it.getString("url").removePrefix("$repo/releases/download/").matches(Regex("[a-zA-Z0-9_-][a-zA-Z0-9._-]*/[a-zA-Z0-9_-][a-zA-Z0-9._-]*[.]mylife")))
             require(it.getString("sha256").matches(Regex("[a-f0-9]{64}")))
         }
-        prefs.edit().putString("repo",source).putString("index",data.toString()).apply()
+        prefs.edit().putString("repo",source).putString("index",data.toString()).putLong("updated",System.currentTimeMillis()).apply()
     }
     private fun validate(m: JSONObject) {
         require(moduleId.matches(m.getString("id")) && m.getInt("apiVersion")==1 && m.getInt("dataSchema") in 1..100)

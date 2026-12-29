@@ -14,10 +14,11 @@ android {
         val repo = providers.gradleProperty("githubRepo").orElse("gibwaff/MyLife").get()
         require(repo.isEmpty() || repo.matches(Regex("[A-Za-z0-9-]+/[A-Za-z0-9_.-]+")))
         resValue("string", "default_repository", repo)
+        resValue("string", "community_repository", "gibwaff/MyLife-catalog")
         minSdk = 26
         targetSdk = 35
-        versionCode = providers.gradleProperty("releaseCode").orElse("8").get().toInt()
-        versionName = providers.gradleProperty("releaseName").orElse("0.6.0").get()
+        versionCode = providers.gradleProperty("releaseCode").orElse("9").get().toInt()
+        versionName = providers.gradleProperty("releaseName").orElse("0.7.0").get()
     }
     signingConfigs {
         if (System.getenv("MYLIFE_KEYSTORE") != null) create("personal") {
