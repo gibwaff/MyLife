@@ -46,11 +46,12 @@ function overview() {
 function libraryScreen() {
     const available = catalog.filter(m => !state.panel.includes(m.id));
     return `<h1>Библиотека</h1>${window.MyLife ? '<button class="pill" data-tool="catalog">Каталог модулей</button>' : ''}<div class="section"><h2>На панели</h2><span>${state.panel.length} из 6</span></div>
+    <div class="preview" aria-label="Предпросмотр панели">${preview(state.panel)}</div><p>Перетащите значок, чтобы изменить порядок.</p>
     <div class="list">${state.panel.map((id, i) => {const m = modules[id]; return row(m,
         control('up', m, 'Переместить выше', i === 0) + control('down', m, 'Переместить ниже', i === state.panel.length - 1) + control('remove', m, 'Убрать с панели'));}).join('') || '<p>Выберите первый модуль ниже.</p>'}</div>
     <div class="section"><h2>Доступные модули</h2></div>${state.panel.length === limit ? '<p>Панель заполнена. Уберите один модуль, чтобы добавить другой.</p>' : ''}
     <div class="list">${available.map(m => row(m, control('add', m, 'Добавить на панель', state.panel.length >= limit))).join('')}</div>
-    ${window.MyLife ? '<div class="section"><h2>Приложение</h2></div><div class="list tools"><button data-tool="updates">Обновления MyLife</button><button data-tool="history">Журнал панели</button><button data-tool="export">Сохранить копию</button><button data-tool="import">Восстановить из файла</button></div>' : ''}`;
+    ${window.MyLife ? '<div class="section"><h2>Приложение</h2></div><div class="list tools"><button data-tool="updates">Обновления MyLife</button><button data-tool="history">Журнал панели</button><button data-backups>Резервные копии</button></div>' : ''}`;
 }
 function tab(m) {
     return `<button data-open="${m.id}" aria-label="${m.name}" ${state.active === m.id ? 'aria-current="page"' : ''}><span>${icon(m.id)}</span><small>${m.name}</small></button>`;
@@ -85,6 +86,7 @@ function openScreen(id) {
     heading.focus({preventScroll:true});
 }
 window.goBack = () => {
+    if(screen.querySelector('[data-return]')) {render();return true;}
     while (trail.length) {
         const id = trail.pop();
         if (id !== state.active && (id === library.id || state.panel.includes(id))) { openScreen(id); return true; }
@@ -94,6 +96,11 @@ window.goBack = () => {
 document.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
+    if(button.hasAttribute('data-backups')) {
+        screen.innerHTML='<h1>Резервные копии</h1><p>Файл содержит настройки, журнал и личные записи модулей.</p><div class="list tools"><button data-tool="export">Сохранить копию</button><button data-tool="import">Выбрать файл для восстановления</button><button data-return>В библиотеку</button></div>';
+        return;
+    }
+    if(button.hasAttribute('data-return')) {render();return;}
     if (button.dataset.tool && window.MyLife) MyLife.open(button.dataset.tool);
     const {open, action, id} = button.dataset;
     if (open && open !== state.active) { trail.push(state.active); openScreen(open); }
@@ -107,3 +114,40 @@ document.addEventListener('click', event => {
     }
 });
 render();
+
+function preview(panel) {
+    return Array.from({length:6},(_,i)=>panel[i]
+        ? `<span data-handle="${panel[i]}" aria-label="${modules[panel[i]].name}">${icon(panel[i])}</span>`
+        : '<span class="vacant"></span>').join('')+'<span aria-label="Библиотека">'+icon('library')+'</span>';
+}
+let drag=null;
+screen.addEventListener('pointerdown',event=>{
+    const handle=event.target.closest('[data-handle]');
+    if(!handle || drag) return;
+    const box=handle.parentElement;
+    box.setPointerCapture(event.pointerId);
+    drag={box,pointer:event.pointerId,id:handle.dataset.handle,original:state,draft:state};
+});
+screen.addEventListener('pointermove',event=>{
+    if(!drag || event.pointerId!==drag.pointer) return;
+    const slot=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-handle]');
+    if(!slot || slot.parentElement!==drag.box) return;
+    drag.draft=reorder(drag.draft,drag.id,drag.draft.panel.indexOf(slot.dataset.handle));
+    drag.box.innerHTML=preview(drag.draft.panel);
+});
+function endDrag(event) {
+    if(!drag || event.pointerId!==drag.pointer) return;
+    const {box,id,original,draft}=drag;
+    drag=null;
+    if(state!==original || event.type!=='pointerup' || !box.contains(document.elementFromPoint(event.clientX,event.clientY))) {
+        box.innerHTML=preview(state.panel);return;
+    }
+    try {
+        const raw=JSON.stringify(draft);
+        if(window.MyLife) { if(!MyLife.save(raw,'move',id)) throw Error(); }
+        else localStorage.setItem(key,raw);
+        state=draft;
+        render();
+    } catch {box.innerHTML=preview(state.panel);box.nextElementSibling.textContent='Не удалось сохранить порядок вкладок';}
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture']) screen.addEventListener(type,endDrag);

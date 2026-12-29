@@ -19,7 +19,10 @@ class ModuleCatalogActivity : Activity() {
     private lateinit var controls: LinearLayout
     private var installedOnly = false
     private var busy = false
-    private val accent = Color.rgb(147,39,86)
+    private lateinit var root:LinearLayout
+    private lateinit var scroll:ScrollView
+    private var selected:String?=null
+    private var listPosition=0
     private fun dp(value: Int) = (value*resources.displayMetrics.density).toInt()
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     private fun label(value: String, size: Int) = TextView(this).apply { text = value; textSize = size.toFloat(); setTextColor(Color.rgb(48,42,45)) }
@@ -32,8 +35,8 @@ class ModuleCatalogActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val scroll=ScrollView(this).apply { fitsSystemWindows=true; setBackgroundColor(Palette.canvas) }
-        val root = column().apply {
+        scroll=ScrollView(this).apply { fitsSystemWindows=true; setBackgroundColor(Palette.canvas) }
+        root = column().apply {
 
             setPadding(dp(16),dp(12),dp(16),dp(8))
             setBackgroundColor(Color.rgb(244,243,245))
@@ -87,16 +90,65 @@ class ModuleCatalogActivity : Activity() {
         for(item in rows) {
             val id=item.getString("id")
             val local=installed[id]
-            val latest=catalog[id]
             val card=column().apply { setPadding(dp(18),dp(18),dp(18),dp(18)); background=surface(Color.WHITE,22,true) }
             cards.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
-            card.addView(heading(item.getString("name"),23))
-            card.addView(label(details(item),15).apply { setLineSpacing(dp(3).toFloat(),1f) },block(6))
-            if(latest!=null && (local==null || latest.getInt("versionCode")>local.getInt("versionCode"))) {
-                card.addView(button(if(local==null) "Установить" else "Обновить до "+latest.getString("version"),primary=true) { confirmInstall(latest) },block(14))
-            }
-            if(local!=null) card.addView(button("Удалить модуль") { confirmRemove(id) },block())
+            val title=LinearLayout(this).apply { gravity=android.view.Gravity.CENTER_VERTICAL }
+            val image=ImageView(this).apply { setImageResource(R.drawable.mark) }
+            if(local!=null) {
+                val file=java.io.File(repository.directory(id),local.getString("icon"))
+                android.graphics.BitmapFactory.decodeFile(file.path)?.let(image::setImageBitmap)
+            } else if(id=="example.habits") image.setImageResource(R.drawable.habits)
+            title.addView(image,LinearLayout.LayoutParams(dp(42),dp(42)).apply { marginEnd=dp(12) })
+            title.addView(heading(item.getString("name"),22))
+            card.addView(title)
+            card.addView(label(description(item),16),block())
+            card.addView(label(listOf("author","version","license").joinToString(" · ") { item.getString(it) },14),block(4))
+            card.addView(button("Подробнее") {
+                listPosition=scroll.scrollY
+                selected=id
+                render()
+                scroll.scrollTo(0,0)
+            },block())
         }
+        val id=selected ?: return
+        val local=installed[id]
+        val latest=catalog[id]
+        val item=local ?: latest
+        if(item==null) { backToList();return }
+        for(i in 0 until root.childCount) root.getChildAt(i).visibility=if(root.getChildAt(i)==cards || root.getChildAt(i)==status) View.VISIBLE else View.GONE
+        cards.removeAllViews()
+        cards.addView(button("‹  К каталогу") { backToList() })
+        cards.addView(heading(item.getString("name"),28),block(18))
+        cards.addView(label(description(item),16),block())
+        cards.addView(label(details(item),16).apply {
+            background=surface(Color.WHITE,18,true);setPadding(dp(16),dp(16),dp(16),dp(16))
+        },block())
+        if(latest!=null && (local==null || latest.getInt("versionCode")>local.getInt("versionCode")))
+            cards.addView(button(if(local==null) "Установить" else "Обновить до "+latest.getString("version"),true) {confirmInstall(latest)},block())
+        if(local!=null) {
+            val panel=JSONObject(repository.store.panel() ?: "{}").optJSONArray("panel")
+            val ids=panel?.let { (0 until it.length()).map(it::getString) }.orEmpty()
+            if(id !in ids) cards.addView(button(if(ids.size<6) "На панель" else "Настроить заполненную панель") {
+                if(ids.size<6) setResult(RESULT_OK,Intent().putExtra("pin",id))
+                finish()
+            },block())
+            cards.addView(button("Удалить модуль") { confirmRemove(id) },block())
+        }
+    }
+    private fun description(item:JSONObject)=item.optString("description").ifBlank {
+        when(item.getString("id")) {
+            "example.habits" -> "Расписание привычек и отметки по дням недели"
+            else -> "Модуль для личного пространства MyLife"
+        }
+    }
+    private fun backToList() {
+        selected=null
+        for(i in 0 until root.childCount) root.getChildAt(i).visibility=View.VISIBLE
+        render()
+        scroll.post { scroll.scrollTo(0,listPosition) }
+    }
+    override fun onBackPressed() {
+        if(selected!=null) backToList() else super.onBackPressed()
     }
     private fun details(m: JSONObject): String {
         val access=if(m.getJSONArray("permissions").length()==0) "Без разрешений" else "Доступ к собственному хранилищу"

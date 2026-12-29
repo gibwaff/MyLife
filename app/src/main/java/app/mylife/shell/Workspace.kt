@@ -42,7 +42,7 @@ class Workspace(context: Context) : SQLiteOpenHelper(context, "workspace.db", nu
         try {
             if (panel != panel()) {
                 db.execSQL("INSERT OR REPLACE INTO settings VALUES(1,?)", arrayOf(panel))
-                if (action in setOf("add","remove","up","down") && validId(module))
+                if (action in setOf("add","remove","up","down","move") && validId(module))
                     record(db, UUID.randomUUID().toString(), module, System.currentTimeMillis(), JSONObject().put("action", action).toString())
             }
             db.setTransactionSuccessful()
@@ -53,7 +53,7 @@ class Workspace(context: Context) : SQLiteOpenHelper(context, "workspace.db", nu
         db.insertOrThrow("records", null, row)
     }
     fun recent(): String = readableDatabase.rawQuery("SELECT module,moment,value FROM records ORDER BY moment DESC LIMIT 50",null).use { rows ->
-        val verbs = mapOf("add" to "Добавлен", "remove" to "Убран", "up" to "Перемещён выше", "down" to "Перемещён ниже")
+        val verbs = mapOf("add" to "Добавлен", "remove" to "Убран", "move" to "Изменён порядок", "up" to "Перемещён выше", "down" to "Перемещён ниже")
         val dates = java.text.DateFormat.getDateTimeInstance()
         buildString {
             while (rows.moveToNext()) {
@@ -64,27 +64,31 @@ class Workspace(context: Context) : SQLiteOpenHelper(context, "workspace.db", nu
         }.ifBlank { "Журнал пока пуст" }
     }
     private fun digest(value: String) = MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).hex()
-    @Synchronized fun archive(): String {
+    @Synchronized fun archive(exportedAt:Long=System.currentTimeMillis()): String {
         val records = JSONArray()
         readableDatabase.rawQuery("SELECT id,module,moment,value FROM records ORDER BY id", null).use { row ->
             while (row.moveToNext()) records.put(JSONObject().put("id", row.getString(0)).put("module",row.getString(1))
                 .put("moment", row.getLong(2)).put("value",JSONObject(row.getString(3))))
         }
-        val payload = JSONObject().put("panel",JSONObject(requireNotNull(panel()))).put("records",records).put("moduleValues",moduleBackup(readableDatabase)).toString()
-        return JSONObject().put("format",2).put("app","app.mylife.shell").put("sha256",digest(payload)).put("payload",payload).toString()
+        val payload = JSONObject().put("exportedAt",exportedAt).put("panel",JSONObject(requireNotNull(panel()))).put("records",records).put("moduleValues",moduleBackup(readableDatabase)).toString()
+        return JSONObject().put("format",3).put("app","app.mylife.shell").put("sha256",digest(payload)).put("payload",payload).toString()
     }
-    @Synchronized fun importArchive(raw: String) {
+    internal fun archivePayload(raw: String): JSONObject {
         val envelope = JSONObject(raw)
-        require(envelope.getInt("format") in 1..2 && envelope.getString("app")=="app.mylife.shell") { "Неизвестный формат копии" }
+        require(envelope.getInt("format") in 1..3 && envelope.getString("app")=="app.mylife.shell") { "Неизвестный формат копии" }
         val payload = envelope.getString("payload")
         require(digest(payload)==envelope.getString("sha256")) { "Копия повреждена" }
-        val data = JSONObject(payload)
+        return JSONObject(payload)
+    }
+    @Synchronized fun importArchive(raw: String) {
+        val data=archivePayload(raw)
+        val format=JSONObject(raw).getInt("format")
         val panel = validatePanel(data.getJSONObject("panel").toString())
         val records = data.getJSONArray("records")
         val db = writableDatabase
         db.beginTransaction()
         try {
-            if (envelope.getInt("format")==2) restoreModuleBackup(db,data.getJSONArray("moduleValues"))
+            if (format>=2) restoreModuleBackup(db,data.getJSONArray("moduleValues"))
             db.execSQL("DELETE FROM records")
             db.execSQL("INSERT OR REPLACE INTO settings VALUES(1,?)",arrayOf(panel))
             for (i in 0 until records.length()) {

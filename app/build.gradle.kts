@@ -16,8 +16,8 @@ android {
         resValue("string", "default_repository", repo)
         minSdk = 26
         targetSdk = 35
-        versionCode = providers.gradleProperty("releaseCode").orElse("6").get().toInt()
-        versionName = providers.gradleProperty("releaseName").orElse("0.4.1").get()
+        versionCode = providers.gradleProperty("releaseCode").orElse("7").get().toInt()
+        versionName = providers.gradleProperty("releaseName").orElse("0.5.0").get()
     }
     signingConfigs {
         if (System.getenv("MYLIFE_KEYSTORE") != null) create("personal") {

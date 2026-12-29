@@ -30,4 +30,12 @@ function configure(state, action, id) {
     }
     return { panel, active: panel.includes(state.active) ? state.active : library.id };
 }
-if (typeof module !== 'undefined') module.exports = { restore, configure, catalog };
+function reorder(state,id,target) {
+    const index=state.panel.indexOf(id);
+    if(index<0 || !Number.isInteger(target) || target<0 || target>=state.panel.length || index===target) return state;
+    const panel=state.panel.slice();
+    panel.splice(index,1);
+    panel.splice(target,0,id);
+    return {...state,panel};
+}
+if (typeof module !== 'undefined') module.exports = { restore, configure, reorder, catalog };

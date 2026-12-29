@@ -28,3 +28,11 @@ test('reorder, boundary moves, removal and persistence', () => {
     assert.equal(removed.active, 'library');
     assert.deepEqual(restore(JSON.stringify(removed)), removed);
 });
+
+test('drag preserves active tab and rejects locked slots',()=>{
+    const {reorder}=require('../app/src/main/assets/model.js');
+    const before={panel:['tasks','notes','focus'],active:'notes'};
+    assert.deepEqual(reorder(before,'tasks',2),{panel:['notes','focus','tasks'],active:'notes'});
+    assert.equal(reorder(before,'library',0),before);
+    assert.equal(reorder(before,'tasks',6),before);
+});

@@ -20,16 +20,34 @@ class WorkspaceTest {
         val db = Workspace(context)
         db.savePanel(first, "", "")
         db.savePanel(changed, "remove", "tasks")
-        val backup = db.archive()
+        val backup = db.archive(1000)
         db.close()
         val reopened = Workspace(context)
         try {
-            assertEquals(backup,reopened.archive())
+            assertEquals(backup,reopened.archive(1000))
             reopened.savePanel(first,"add","tasks")
             reopened.importArchive(backup)
             assertEquals(changed,reopened.panel())
-            assertEquals(backup,reopened.archive())
+            assertEquals(backup,reopened.archive(1000))
         } finally { reopened.close() }
+    }
+
+    @Test fun oldFormatsStillRestore() {
+        val store=Workspace(context)
+        try {
+            store.savePanel(first,"","")
+            val envelope=JSONObject(store.archive())
+            for(format in 1..2) {
+                val data=JSONObject(envelope.getString("payload"))
+                data.remove("exportedAt")
+                if(format==1) data.remove("moduleValues") else data.put("moduleValues",org.json.JSONArray())
+                val raw=data.toString()
+                envelope.put("format",format).put("payload",raw).put("sha256",MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).hex())
+                store.savePanel(changed,"","")
+                store.importArchive(envelope.toString())
+                assertEquals(first,store.panel())
+            }
+        } finally {store.close()}
     }
 
     @Test fun malformedImportRollsBackIncludingEarlierRows() {
@@ -37,7 +55,7 @@ class WorkspaceTest {
         try {
             reopened.savePanel(first,"","")
             reopened.savePanel(changed,"remove","tasks")
-            val before = reopened.archive()
+            val before = reopened.archive(1000)
             val envelope = JSONObject(before)
             val payload = JSONObject(envelope.getString("payload"))
             val rows = payload.getJSONArray("records")
@@ -45,7 +63,7 @@ class WorkspaceTest {
             val invalid = payload.toString()
             envelope.put("payload", invalid).put("sha256", MessageDigest.getInstance("SHA-256").digest(invalid.toByteArray()).hex())
             assertTrue(runCatching { reopened.importArchive(envelope.toString()) }.isFailure)
-            assertEquals(before,reopened.archive())
+            assertEquals(before,reopened.archive(1000))
         } finally { reopened.close() }
     }
 }

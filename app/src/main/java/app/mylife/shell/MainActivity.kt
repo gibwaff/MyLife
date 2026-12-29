@@ -43,12 +43,8 @@ class MainActivity : Activity() {
                     "export" -> startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
                         .putExtra(Intent.EXTRA_TITLE,"MyLife-backup.json"), 20)
-                    "import" -> AlertDialog.Builder(this@MainActivity).setTitle("Восстановить из копии?")
-                        .setMessage("Настройки, журнал и данные модулей будут заменены содержимым выбранного файла.")
-                        .setNegativeButton("Отмена",null).setPositiveButton("Выбрать файл") { _,_ ->
-                            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
-                                .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json"),21)
-                        }.showStyled()
+                    "import" -> startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json"),21)
                 }
             }
         }
@@ -71,13 +67,32 @@ class MainActivity : Activity() {
                     requireNotNull(contentResolver.openOutputStream(uri,"wt")).use { it.write(bytes) }
                 } else {
                     val bytes = requireNotNull(contentResolver.openInputStream(uri)).use { it.limitedBytes(32 * 1024 * 1024) }
-                    store.importArchive(bytes.toString(Charsets.UTF_8))
+                    val raw=bytes.toString(Charsets.UTF_8)
+                    val payload=store.archivePayload(raw)
+                    val name=contentResolver.query(uri,arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),null,null,null)?.use {
+                        if(it.moveToFirst()) it.getString(0) else null
+                    } ?: "Копия MyLife"
+                    val date=payload.optLong("exportedAt").takeIf { it>0 }?.let { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) }
+                    val count=payload.getJSONArray("records").length()+(payload.optJSONArray("moduleValues")?.length() ?: 0)
+                    val format=org.json.JSONObject(raw).getInt("format")
+                    val info=listOfNotNull(name,date,"Формат $format · ${bytes.size} байт · Записей $count","Текущие данные будут заменены.").joinToString("\n")
+                    runOnUiThread {
+                        if(!isFinishing && !isDestroyed) AlertDialog.Builder(this).setTitle("Восстановить копию?").setMessage(info)
+                            .setNegativeButton("Отмена",null).setPositiveButton("Восстановить") { _,_ ->
+                                Thread {
+                                    val restored=runCatching { store.importArchive(raw) }
+                                    runOnUiThread { if(!isDestroyed) {
+                                        if(restored.isSuccess) browser.reload()
+                                        notice(restored.exceptionOrNull()?.localizedMessage ?: "Данные восстановлены")
+                                    } }
+                                }.start()
+                            }.showStyled()
+                    }
                 }
             }
             runOnUiThread {
                 if (!isDestroyed) {
-                    if (result.isSuccess && requestCode == 21) browser.reload()
-                    notice(result.exceptionOrNull()?.localizedMessage ?: "Готово")
+                    if (requestCode==20 || result.isFailure) notice(result.exceptionOrNull()?.localizedMessage ?: "Готово")
                 }
             }
         }.start()
