@@ -98,6 +98,7 @@ class ModuleCatalogActivity : Activity() {
                 val file=java.io.File(repository.directory(id),local.getString("icon"))
                 android.graphics.BitmapFactory.decodeFile(file.path)?.let(image::setImageBitmap)
             } else if(id=="example.habits") image.setImageResource(R.drawable.habits)
+            else if(id=="example.tasks") image.setImageResource(R.drawable.tasks)
             title.addView(image,LinearLayout.LayoutParams(dp(42),dp(42)).apply { marginEnd=dp(12) })
             title.addView(heading(item.getString("name"),22))
             card.addView(title)

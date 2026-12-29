@@ -1,13 +1,13 @@
 {
   "format": 1,
   "applicationId": "app.mylife.shell",
-  "versionCode": 7,
-  "versionName": "0.5.0",
-  "publishedAt": "2026-12-29T00:22:45.6593595Z",
+  "versionCode": 8,
+  "versionName": "0.6.0",
+  "publishedAt": "2026-12-29T00:24:15.7473410Z",
   "minSdk": 26,
-  "apkUrl": "MyLife-7.apk",
-  "size": 1828066,
-  "sha256": "215b5ef7e8c7e85a5fb9fd32a8ae81507993969fba31df4cd2c6cdd320ae0d18",
+  "apkUrl": "MyLife-8.apk",
+  "size": 1834627,
+  "sha256": "4a3f8ffc16b183061e3a6be8514df7ecb5635f5cc74560e3eadacfe65583d873",
   "signer": "d2abe56d515b72b7f1bbe4bef6ade820987a1a1c21f6c118926a3ac45d1a0e57",
-  "changes": "Подробности модулей, перетаскивание вкладок и предварительный просмотр резервной копии."
+  "changes": "Офлайн-модуль «Задачи» с дедлайнами, приоритетами, подзадачами и фильтрами."
 }

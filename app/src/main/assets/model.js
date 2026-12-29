@@ -1,6 +1,6 @@
 const catalog = [
     { id: 'overview', name: 'Обзор', detail: 'Ваше пространство', color: 'rose' },
-    { id: 'tasks', name: 'Задачи', detail: 'Планы и списки дел', empty: 'Пока нет задач', color: 'mint' },
+    { id: 'tasks', name: 'Задачи · демо', detail: 'Установите «Задачи» в каталоге', empty: 'Пока нет задач', color: 'mint' },
     { id: 'notes', name: 'Заметки', detail: 'Мысли и записи', empty: 'Пока нет заметок', color: 'lilac' },
     { id: 'habits', name: 'Привычки · демо', detail: 'Трекер доступен в каталоге', empty: 'Пока нет привычек', color: 'peach' },
     { id: 'calendar', name: 'Календарь', detail: 'События и встречи', empty: 'Пока нет событий', color: 'blue' },

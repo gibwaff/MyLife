@@ -19,11 +19,11 @@ internal class ModuleRepository(val context: Context, val store: Workspace) {
     private val prefs = context.getSharedPreferences("module-catalog",Context.MODE_PRIVATE)
     private val github = GitHubChannel(prefs)
     private val root = File(context.filesDir,"module-packages").apply { mkdirs() }
-    private companion object { val packageLock=Any() }
+    private companion object { val packageLock=Any(); val bundled=mapOf("example.habits" to "habits.mylife","example.tasks" to "tasks.mylife") }
     val repo get() = prefs.getString("repo","").orEmpty()
     fun catalog(): JSONArray {
         val list = JSONArray(context.assets.open("catalog/index.json").bufferedReader().use { it.readText() })
-        JSONArray(prefs.getString("index","[]")).objects().forEach { list.put(it) }
+        JSONArray(prefs.getString("index","[]")).objects().filterNot { it.getString("id") in bundled }.forEach { list.put(it) }
         return list
     }
     fun refresh(source: String) {
@@ -31,7 +31,7 @@ internal class ModuleRepository(val context: Context, val store: Workspace) {
         val url = URI("https://github.com/$source/releases/latest/download/module-index.json")
         val data = github.readAsset(url) { JSONArray(it.limitedBytes(262144).toString(Charsets.UTF_8)) }
         require(data.length() <= 300)
-        val ids = mutableSetOf("example.habits")
+        val ids = bundled.keys.toMutableSet()
         data.objects().forEach {
             validate(it)
             require(ids.add(it.getString("id"))) { "Повторяющийся ID" }
@@ -65,7 +65,8 @@ internal class ModuleRepository(val context: Context, val store: Workspace) {
     }
     fun install(item: JSONObject) {
         val id = item.getString("id")
-        val bytes = if(id=="example.habits") context.assets.open("catalog/habits.mylife").use { it.limitedBytes(4194304) }
+        val asset=bundled[id]
+        val bytes = if(asset!=null) context.assets.open("catalog/$asset").use { it.limitedBytes(4194304) }
             else github.readAsset(URI(item.getString("url"))) { it.limitedBytes(4194304) }
         installVerified(item,bytes)
     }
