@@ -21,7 +21,28 @@ class MainActivity : Activity() {
     private lateinit var moduleView: ModuleView
     private var pendingPin = ""
 
+    private val todayWorker=java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val today by lazy { Today(store.writableDatabase) }
+    private fun todayReply(request:Int,event:String,data:Any) {
+        val message=org.json.JSONObject().put("request",request).put("event",event).put("data",data)
+        val script="window.todayReply?.(JSON.parse("+org.json.JSONObject.quote(message.toString())+"))"
+        runOnUiThread { if(!isDestroyed && !isFinishing) browser.evaluateJavascript(script,null) }
+    }
     inner class Bridge {
+        @JavascriptInterface fun readToday(request:Int) {
+            todayWorker.execute {
+                runCatching { today.read { todayReply(request,"rows",it) } }
+                    .onSuccess { todayReply(request,"ready",it) }
+                    .onFailure { todayReply(request,"error","Не удалось загрузить сводку") }
+            }
+        }
+        @JavascriptInterface fun markToday(request:Int,module:String,key:String,day:String,desired:Boolean) {
+            todayWorker.execute {
+                runCatching { today.mark(module,key,day,desired) }
+                    .onSuccess { todayReply(request,"saved",true) }
+                    .onFailure { todayReply(request,"error",it.localizedMessage ?: "Не удалось сохранить отметку") }
+            }
+        }
         @JavascriptInterface fun installedModules() = repository.panelModules().toString()
         @JavascriptInterface fun takePin(): String = pendingPin.also { pendingPin = "" }
         @JavascriptInterface fun displayModule(id: String, footer: Int) = runOnUiThread {
@@ -144,7 +165,9 @@ class MainActivity : Activity() {
         browser.loadUrl("https://appassets.androidplatform.net/assets/index.html")
     }
 
-    override fun onDestroy() { moduleView.close(); browser.destroy(); super.onDestroy() }
+    override fun onResume() { super.onResume(); browser.evaluateJavascript("window.refreshToday?.()",null) }
+
+    override fun onDestroy() { todayWorker.shutdownNow(); moduleView.close(); browser.destroy(); super.onDestroy() }
 
     @Deprecated("Compatibility with Android system back")
     override fun onBackPressed() {

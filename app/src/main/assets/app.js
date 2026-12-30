@@ -40,8 +40,7 @@ function row(m, controls) {
     return `<div class="row">${badge(m)}<div class="label"><strong>${m.name}</strong><small>${m.detail}</small></div>${controls}</div>`;
 }
 function overview() {
-    return `<h1>Обзор</h1><article class="hero"><div><small>Панель модулей</small><h2>Моё пространство</h2><button class="pill" data-open="library">Настроить ${icon('settings')}</button></div><div class="tiles" aria-hidden="true"><i></i><i></i><i></i></div></article>
-    <div class="section"><h2>Мои модули</h2><span>${state.panel.length} из 6</span></div><div class="list">${state.panel.map(id => `<button class="linkrow" data-open="${id}">${row(modules[id], icon('arrow'))}</button>`).join('')}</div>`;
+    return '<div class="today-title"><h1>Сегодня</h1><button class="pill" data-open="library">Настроить панель</button></div><div id="day-summary"><p>Загружаем дела…</p></div>';
 }
 function libraryScreen() {
     const available = catalog.filter(m => !state.panel.includes(m.id));
@@ -59,7 +58,7 @@ function tab(m) {
 function render(action = '', moduleId = '') {
     const m = modules[state.active];
     if (m === library) screen.innerHTML = libraryScreen();
-    else if (m.id === 'overview') screen.innerHTML = overview();
+    else if (m.id === 'overview') { screen.innerHTML = overview(); window.refreshToday(); }
     else if (m.external) screen.innerHTML = `<h1>${m.name}</h1><p>Открытие модуля…</p>`;
     else screen.innerHTML = `<h1>${m.name}</h1><article class="empty">${badge(m)}<h2>${m.empty}</h2><p>${m.detail}</p></article>`;
     document.querySelector('#tabs').innerHTML = state.panel.map(id => tab(modules[id])).join('');

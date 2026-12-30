@@ -74,3 +74,11 @@ button {border-radius:16px}
 .row button:not(:disabled):active {background:#f4dce6}
 
 .preview{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:8px;background:white;border-radius:16px}.preview span{display:grid;place-items:center;min-height:44px;background:#f8e3ec;color:#861045;border-radius:10px}.preview [data-handle]{touch-action:none;cursor:grab}.preview .vacant{background:#f3f2f4}.preview+p{font-size:13px}
+
+.today-title,.day-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.day-card{margin-top:12px;padding:22px;border-radius:22px;background:#f6e2eb;color:#492238}
+.day-card h2{font-size:26px}.day-card p,.day-card small{color:#59374a}
+.day-group{margin-top:22px}.day-group h2{margin-bottom:10px}
+.day-button{min-height:48px;min-width:48px;padding:8px 14px;background:#f7e6ed;color:#821842;font-weight:600}
+.day-button[aria-pressed=true]{background:#86214c;color:white}
+.day-row strong{overflow-wrap:anywhere}.day-notice{padding:10px 12px;border-radius:14px;background:white}

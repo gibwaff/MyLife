@@ -1,13 +1,13 @@
 {
   "format": 1,
   "applicationId": "app.mylife.shell",
-  "versionCode": 10,
-  "versionName": "0.7.1",
-  "publishedAt": "2026-12-30T00:17:09.6894749Z",
+  "versionCode": 11,
+  "versionName": "0.8.0",
+  "publishedAt": "2026-12-30T00:25:49.9816589Z",
   "minSdk": 26,
-  "apkUrl": "MyLife-10.apk",
-  "size": 1837951,
-  "sha256": "519e4cc81fca14683d4a91b7a776e6744ac69e5796fec90bac356542c17c4932",
+  "apkUrl": "MyLife-11.apk",
+  "size": 1843520,
+  "sha256": "4086ef61cb1107e412e2c8563c452d5541d12c5a76f821077779dfb3945fe52a",
   "signer": "d2abe56d515b72b7f1bbe4bef6ade820987a1a1c21f6c118926a3ac45d1a0e57",
-  "changes": "Повтор обновления каталога, подсказки при отсутствии сети и сохранение привязки установленных модулей к автору."
+  "changes": "Сегодня объединяет задачи и привычки на день. Отметки и отмена доступны офлайн и сохраняются в исходных модулях."
 }
