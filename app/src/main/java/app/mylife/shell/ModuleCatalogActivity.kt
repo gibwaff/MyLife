@@ -20,6 +20,8 @@ class ModuleCatalogActivity : Activity() {
     private lateinit var controls: LinearLayout
     private var installedOnly = false
     private var busy = false
+    private var retrySource:String?=null
+    private lateinit var refreshButton:Button
     private lateinit var root:LinearLayout
     private lateinit var scroll:ScrollView
     private var selected:String?=null
@@ -54,7 +56,8 @@ class ModuleCatalogActivity : Activity() {
         root.addView(controls,block())
         controls.addView(button("Доступные") { installedOnly=false; render() },LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(3) })
         controls.addView(button("Установленные") { installedOnly=true; render() },LinearLayout.LayoutParams(0,-2,1f).apply { marginStart=dp(3) })
-        root.addView(button("Обновить каталог",true) { refresh(repository.repo) },block())
+        refreshButton=button("Обновить каталог",true) { refresh(retrySource ?: repository.repo) }
+        root.addView(refreshButton,block())
         updated=label("",14)
         root.addView(updated,block())
         root.addView(button("Источник GitHub") { sourceDialog() },block())
@@ -73,7 +76,7 @@ class ModuleCatalogActivity : Activity() {
         render()
     }
     private fun sourceDialog() {
-        val input=EditText(this).apply { hint="owner/repo"; setSingleLine(); setText(repository.repo); roundField() }
+        val input=EditText(this).apply { hint="owner/repo"; setSingleLine(); setText(retrySource ?: repository.repo); roundField() }
         AlertDialog.Builder(this).setTitle("Репозиторий каталога").setView(input)
             .setMessage("Укажите репозиторий сопровождающего, которому доверяете проверку пакетов.")
             .setNegativeButton("Отмена",null).setPositiveButton("Обновить") { _,_ ->
@@ -82,7 +85,21 @@ class ModuleCatalogActivity : Activity() {
             }.showStyled()
     }
     private fun refresh(source:String) {
-        work("Загрузка индекса…",{ repository.refresh(source) }) { status.text="Каталог обновлён" }
+        retrySource=source
+        work("Загрузка индекса…", { repository.refresh(source) }, onError={ error ->
+            refreshButton.text="Повторить обновление"
+            val available=if(repository.lastRefresh==0L) "Доступны комплектные и установленные модули." else "Доступен сохранённый каталог."
+            val reason=when(error) {
+                is java.net.UnknownHostException, is java.net.ConnectException -> "Проверьте подключение к интернету."
+                is java.net.SocketTimeoutException -> "Сервер не ответил вовремя."
+                else -> error.localizedMessage.orEmpty()
+            }
+            status.text="Не удалось обновить $source. $reason $available"
+        }) {
+            retrySource=null
+            refreshButton.text="Обновить каталог"
+            status.text="Каталог обновлён"
+        }
     }
     private fun render() {
         updated.text=if(repository.lastRefresh==0L) "Обновите каталог, чтобы увидеть модули сообщества" else
@@ -192,7 +209,7 @@ class ModuleCatalogActivity : Activity() {
                 work("Удаление…",{ repository.uninstall(id,removeData) }) { status.text="Модуль удалён" }
             }.showStyled()
     }
-    private fun work(message: String, operation: () -> Unit, done: () -> Unit) {
+    private fun work(message: String, operation: () -> Unit, onError:(Throwable)->Unit={status.text=it.localizedMessage ?: "Операция не выполнена"}, done: () -> Unit) {
         if(busy) return
         busy=true
         status.text=message
@@ -202,7 +219,7 @@ class ModuleCatalogActivity : Activity() {
                 if(isDestroyed || isFinishing) return@runOnUiThread
                 busy=false
                 render()
-                result.onSuccess { done() }.onFailure { status.text=it.localizedMessage ?: "Операция не выполнена" }
+                result.onSuccess { done() }.onFailure(onError)
             }
         }.start()
     }

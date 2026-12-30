@@ -74,6 +74,33 @@ class ModulePlatformTest {
         assertTrue(runCatching {call(store,id,"put","big","a".repeat(262145))}.isFailure)
         store.close()
     }
+    @Test fun rejectedIndexKeepsCacheAndRememberedPackageOwner() {
+        val store=Workspace(context)
+        try {
+            val repo=ModuleRepository(context,store)
+            val prefs=context.getSharedPreferences("module-catalog",0)
+            val origin="https://github.com/original/module"
+            fun listing(source:String)=item.put("id","original.module").put("sourceUrl",source)
+                .put("url","$source/releases/download/v1/test.mylife")
+            val valid=listing(origin)
+            val duplicate=JSONArray().put(valid).put(valid)
+            assertTrue(runCatching {repo.acceptIndex("a/list",duplicate)}.isFailure)
+            assertEquals(0L,repo.lastRefresh)
+            repo.acceptIndex("a/list",JSONArray().put(valid))
+            val saved=prefs.getString("index",null)
+            val updated=repo.lastRefresh
+            assertTrue(runCatching {repo.acceptIndex("b/list",duplicate)}.isFailure)
+            assertEquals(saved,prefs.getString("index",null))
+            assertEquals(updated,repo.lastRefresh)
+            assertEquals("a/list",repo.repo)
+            store.writableDatabase.execSQL("INSERT INTO modules(id,author) VALUES(?,?)",arrayOf("original.module",origin))
+            repo.acceptIndex("a/list",JSONArray())
+            assertTrue(runCatching {repo.acceptIndex("b/list",JSONArray().put(listing("https://github.com/other/module")))}.isFailure)
+            assertEquals("a/list",repo.repo)
+            repo.acceptIndex("a/list",JSONArray().put(valid))
+        } finally {store.close()}
+    }
+
     @Test fun truncatedArchiveFailsValidation() {
         val raw=File(assets,"habits.mylife").readBytes()
         assertTrue(runCatching { unpack(raw.copyOf(raw.size-1),context.cacheDir) }.isFailure)

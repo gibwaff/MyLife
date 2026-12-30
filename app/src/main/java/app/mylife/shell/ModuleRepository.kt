@@ -34,16 +34,21 @@ internal class ModuleRepository(val context: Context, val store: Workspace) {
         val data = github.readAsset(url) { JSONArray(it.limitedBytes(262144).toString(Charsets.UTF_8)) }
         acceptIndex(source,data)
     }
-    internal fun acceptIndex(source:String,data:JSONArray) {
+    internal fun acceptIndex(source:String,data:JSONArray): Unit = synchronized(packageLock) {
         require(data.length() <= 300)
-        val owners=catalog().objects().associate { it.getString("id") to it.getString("sourceUrl") }
+        val installedOwners=mutableMapOf<String,String>()
+        store.readableDatabase.rawQuery("SELECT id,author FROM modules",null).use { rows ->
+            while(rows.moveToNext()) installedOwners[rows.getString(0)]=rows.getString(1)
+        }
+        val owners=JSONArray(prefs.getString("index","[]")).objects().associate { it.getString("id") to it.getString("sourceUrl") }
         val ids = bundled.keys.toMutableSet()
         data.objects().forEach {
             validate(it)
             require(ids.add(it.getString("id"))) { "Повторяющийся ID" }
             require(it.getLong("size") in 1..4194304) { "Некорректный размер пакета" }
             val repo = it.getString("sourceUrl")
-            require(owners[it.getString("id")]?.let { owner -> owner==repo } != false) { "ID закреплён за другим репозиторием" }
+            val id=it.getString("id")
+            require(listOfNotNull(owners[id],installedOwners[id]).all { owner -> owner==repo }) { "ID закреплён за другим репозиторием" }
             require(repo.startsWith("https://github.com/") && GitHubChannel.validRepo(repo.removePrefix("https://github.com/")))
             require(it.getString("url").startsWith("$repo/releases/download/") &&
                 it.getString("url").removePrefix("$repo/releases/download/").matches(Regex("[a-zA-Z0-9_-][a-zA-Z0-9._-]*/[a-zA-Z0-9_-][a-zA-Z0-9._-]*[.]mylife")))

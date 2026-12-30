@@ -1,13 +1,13 @@
 {
   "format": 1,
   "applicationId": "app.mylife.shell",
-  "versionCode": 9,
-  "versionName": "0.7.0",
-  "publishedAt": "2026-12-29T19:13:15.8260500Z",
+  "versionCode": 10,
+  "versionName": "0.7.1",
+  "publishedAt": "2026-12-30T00:17:09.6894749Z",
   "minSdk": 26,
-  "apkUrl": "MyLife-9.apk",
-  "size": 1836811,
-  "sha256": "203f0ad89e30a37b6d0290409bd7e26343ae315bb0d35ef009003f1ebc44f6cf",
+  "apkUrl": "MyLife-10.apk",
+  "size": 1837951,
+  "sha256": "519e4cc81fca14683d4a91b7a776e6744ac69e5796fec90bac356542c17c4932",
   "signer": "d2abe56d515b72b7f1bbe4bef6ade820987a1a1c21f6c118926a3ac45d1a0e57",
-  "changes": "Каталог сообщества, обновление списка одним нажатием и независимые обновления модулей."
+  "changes": "Повтор обновления каталога, подсказки при отсутствии сети и сохранение привязки установленных модулей к автору."
 }
