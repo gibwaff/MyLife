@@ -61,6 +61,7 @@ internal class ModuleRepository(val context: Context, val store: Workspace) {
         require(m.getInt("versionCode") > 0 && m.getString("entry")=="index.html")
         for (field in listOf("name","author","license","version","sourceUrl")) require(m.getString(field).length in 1..160)
         require(m.getString("icon").endsWith(".png"))
+        if(m.has("todayCard")) require(m.opt("todayCard")==1 && m.getJSONArray("permissions").optString(0)=="storage") { "Неподдерживаемая карточка Сегодня" }
         val permissions = m.getJSONArray("permissions")
         require(permissions.length()==0 || (permissions.length()==1 && permissions.getString(0)=="storage"))
     }
@@ -93,6 +94,7 @@ internal class ModuleRepository(val context: Context, val store: Workspace) {
             unpack(bytes, staging)
             val m = JSONObject(File(staging,"manifest.json").readText())
             validate(m)
+            require(m.opt("todayCard")==item.opt("todayCard"))
             for(k in listOf("id","author","sourceUrl","license","name","versionCode","version","permissions","apiVersion","dataSchema","icon","entry"))
                 require(m.get(k).toString()==item.get(k).toString()) { "Несовпадение поля $k" }
             val files = staging.listFiles()!!.filter { it.name!="manifest.json" }
@@ -127,6 +129,7 @@ internal class ModuleRepository(val context: Context, val store: Workspace) {
         db.beginTransaction()
         try {
             db.execSQL("UPDATE modules SET manifest=NULL,hash=NULL WHERE id=?",arrayOf(id))
+            if(erase) db.delete("today_sources","module=?",arrayOf(id))
             if(erase) db.delete("module_values","module=?",arrayOf(id))
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }

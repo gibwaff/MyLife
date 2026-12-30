@@ -10,15 +10,16 @@ import java.security.MessageDigest
 import java.util.UUID
 
 /** Panel and module records share a transaction during import and configuration changes. */
-class Workspace(context: Context) : SQLiteOpenHelper(context, "workspace.db", null, 2) {
+class Workspace(context: Context) : SQLiteOpenHelper(context, "workspace.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE today_sources(module TEXT NOT NULL, owner TEXT NOT NULL, PRIMARY KEY(module,owner))")
         createModuleTables(db)
         db.execSQL("CREATE TABLE settings(id INTEGER PRIMARY KEY CHECK(id=1), panel TEXT NOT NULL)")
         db.execSQL("CREATE TABLE records(id TEXT PRIMARY KEY NOT NULL, module TEXT NOT NULL, moment INTEGER NOT NULL, value TEXT NOT NULL)")
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        require(oldVersion == 1 && newVersion == 2)
-        createModuleTables(db)
+        if (oldVersion < 2) createModuleTables(db)
+        if (oldVersion < 3) db.execSQL("CREATE TABLE today_sources(module TEXT NOT NULL, owner TEXT NOT NULL, PRIMARY KEY(module,owner))")
     }
 
     private fun validatePanel(raw: String): String {
@@ -70,12 +71,16 @@ class Workspace(context: Context) : SQLiteOpenHelper(context, "workspace.db", nu
             while (row.moveToNext()) records.put(JSONObject().put("id", row.getString(0)).put("module",row.getString(1))
                 .put("moment", row.getLong(2)).put("value",JSONObject(row.getString(3))))
         }
-        val payload = JSONObject().put("exportedAt",exportedAt).put("panel",JSONObject(requireNotNull(panel()))).put("records",records).put("moduleValues",moduleBackup(readableDatabase)).toString()
-        return JSONObject().put("format",3).put("app","app.mylife.shell").put("sha256",digest(payload)).put("payload",payload).toString()
+        val sources = JSONArray()
+        readableDatabase.rawQuery("SELECT module,owner FROM today_sources ORDER BY module,owner",null).use {
+            while(it.moveToNext()) sources.put(JSONObject().put("module",it.getString(0)).put("owner",it.getString(1)))
+        }
+        val payload = JSONObject().put("todaySources",sources).put("exportedAt",exportedAt).put("panel",JSONObject(requireNotNull(panel()))).put("records",records).put("moduleValues",moduleBackup(readableDatabase)).toString()
+        return JSONObject().put("format",4).put("app","app.mylife.shell").put("sha256",digest(payload)).put("payload",payload).toString()
     }
     internal fun archivePayload(raw: String): JSONObject {
         val envelope = JSONObject(raw)
-        require(envelope.getInt("format") in 1..3 && envelope.getString("app")=="app.mylife.shell") { "Неизвестный формат копии" }
+        require(envelope.getInt("format") in 1..4 && envelope.getString("app")=="app.mylife.shell") { "Неизвестный формат копии" }
         val payload = envelope.getString("payload")
         require(digest(payload)==envelope.getString("sha256")) { "Копия повреждена" }
         return JSONObject(payload)
@@ -88,6 +93,13 @@ class Workspace(context: Context) : SQLiteOpenHelper(context, "workspace.db", nu
         val db = writableDatabase
         db.beginTransaction()
         try {
+            db.delete("today_sources",null,null)
+            if(format>=4) for(source in data.getJSONArray("todaySources").objects()) {
+                val module=source.getString("module")
+                val owner=source.getString("owner")
+                require(moduleId.matches(module) && owner.length in 1..160)
+                db.execSQL("INSERT INTO today_sources VALUES(?,?)",arrayOf(module,owner))
+            }
             if (format>=2) restoreModuleBackup(db,data.getJSONArray("moduleValues"))
             db.execSQL("DELETE FROM records")
             db.execSQL("INSERT OR REPLACE INTO settings VALUES(1,?)",arrayOf(panel))

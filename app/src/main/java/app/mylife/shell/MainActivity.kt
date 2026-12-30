@@ -19,6 +19,7 @@ class MainActivity : Activity() {
 
     private val repository by lazy { ModuleRepository(this, store) }
     private lateinit var moduleView: ModuleView
+    private var pendingModule = ""
     private var pendingPin = ""
 
     private val todayWorker=java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -44,6 +45,7 @@ class MainActivity : Activity() {
             }
         }
         @JavascriptInterface fun installedModules() = repository.panelModules().toString()
+        @JavascriptInterface fun takeModule(): String = pendingModule.also { pendingModule="" }
         @JavascriptInterface fun takePin(): String = pendingPin.also { pendingPin = "" }
         @JavascriptInterface fun displayModule(id: String, footer: Int) = runOnUiThread {
             runCatching { moduleView.show(id, footer) }.onFailure {
@@ -74,6 +76,7 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
         if (requestCode == 30) {
+            pendingModule = data?.getStringExtra("openModule").orEmpty()
             pendingPin = data?.getStringExtra("pin").orEmpty()
             browser.reload()
             return

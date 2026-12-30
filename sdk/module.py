@@ -45,6 +45,8 @@ def validate(raw):
     check(manifest["apiVersion"] == 1 and manifest["dataSchema"] >= 1 and manifest["versionCode"] > 0, "Invalid version")
     check(all(isinstance(manifest[k],str) and 1 <= len(manifest[k]) <= 160 for k in ("name","version","license","author","sourceUrl")), "Missing package metadata")
     check(manifest["permissions"] in ([],["storage"]), "Unsupported permissions")
+    if "todayCard" in manifest:
+        check(type(manifest["todayCard"]) is int and manifest["todayCard"] == 1 and manifest["permissions"] == ["storage"], "Unsupported Today card")
     check(manifest["entry"] == "index.html" and manifest["icon"].endswith(".png"), "Expected HTML entry and PNG icon")
     check(all(k in files for k in ("index.html",manifest["icon"],"license.txt")), "Missing required file")
     icon = files[manifest["icon"]]

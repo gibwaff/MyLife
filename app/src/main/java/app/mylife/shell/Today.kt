@@ -49,7 +49,28 @@ internal class Today(private val db:SQLiteDatabase, private val now:()->LocalDat
         }
         rows.sortWith(compareBy({it.optString("due")},{order[it.optString("priority")] ?: 1},{it.getString("name").lowercase()},{it.getString("key")}))
         rows.chunked(50).forEach { deliver(JSONArray(it)) }
-        return JSONObject().put("date",day.toString()).put("installed",JSONArray(active.toList()))
+        val cards=JSONArray()
+        val sql="""SELECT m.id,m.manifest,v.value FROM today_sources s
+            JOIN modules m ON m.id=s.module AND m.author=s.owner
+            JOIN module_values v ON v.module=m.id AND v.key='mylife.today'
+            WHERE m.manifest IS NOT NULL ORDER BY m.id"""
+        db.rawQuery(sql,null).use { cursor ->
+            while(cursor.moveToNext()) {
+                val card=runCatching {
+                    val manifest=JSONObject(cursor.getString(1))
+                    require(manifest.opt("todayCard")==1)
+                    val value=JSONArray(cursor.getString(2)).getJSONObject(0)
+                    require(value.opt("date")==day.toString())
+                    val title=value.get("title") as String
+                    val summary=value.get("summary") as String
+                    require(title.isNotBlank() && title.length<=80 && summary.isNotBlank() && summary.length<=160)
+                    JSONObject().put("module",cursor.getString(0)).put("source",manifest.getString("name"))
+                        .put("title",title).put("summary",summary)
+                }.getOrNull()
+                if(card!=null) cards.put(card)
+            }
+        }
+        return JSONObject().put("cards",cards).put("date",day.toString()).put("installed",JSONArray(active.toList()))
     }
 
     fun mark(module:String,key:String,date:String,desired:Boolean) {

@@ -82,3 +82,5 @@ button {border-radius:16px}
 .day-button{min-height:48px;min-width:48px;padding:8px 14px;background:#f7e6ed;color:#821842;font-weight:600}
 .day-button[aria-pressed=true]{background:#86214c;color:white}
 .day-row strong{overflow-wrap:anywhere}.day-notice{padding:10px 12px;border-radius:14px;background:white}
+
+.provider-card{display:grid;gap:6px;width:100%;margin-bottom:8px;padding:16px;text-align:left;background:#fff;color:#302832;border:1px solid #dedbe0;border-radius:18px;overflow-wrap:anywhere}.provider-card small{color:#88234e}.provider-card strong{font-size:1.05rem}

@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дневник чтения</title><link rel="stylesheet" href="style.css"><script defer src="sdk.js"></script><script defer src="app.js"></script></head>
+<body><main><h1>Дневник чтения</h1><p id="date"></p><h2 id="total"></h2>
+<form id="reading"><fieldset disabled><label>Дневная цель, страниц<input id="goal" type="number" required min="1" max="99999"></label>
+<label>Страниц<input id="pages" type="number" required min="0" max="99999" value="0"></label>
+<button value="add">Добавить</button> <button value="set">Задать итог</button></fieldset></form>
+<p id="status" role="status"></p><button id="retry" hidden>Обновить</button></main></body></html>

@@ -1,5 +1,6 @@
 (() => {
     const groups = [['late','Просрочено'],['today','Задачи на сегодня'],['habits','Привычки']];
+    let cards=[];
     let request=0, rows=[], date='', installed=[], undo=null, writing=null, problem='', stamp='';
     const limits=new Map();
     const target=()=>document.getElementById('day-summary');
@@ -78,6 +79,17 @@
             if(items.length>limit)section.append(button('Показать ещё',()=>{limits.set(key,limit+40);draw();}));
             fragment.append(section);
         }
+        if(cards.length){
+            const section=element('section','','day-group');
+            section.append(element('h2','Из модулей'));
+            for(const card of cards){
+                const link=button('',()=>window.openTodayModule(card.module));
+                link.className='provider-card';
+                link.append(element('small',card.source),element('strong',card.title),element('span',card.summary));
+                section.append(link);
+            }
+            fragment.append(section);
+        }
         root.replaceChildren(fragment);
     }
     window.todayReply=msg=>{
@@ -92,7 +104,7 @@
         if(msg.event==='rows')rows.push(...msg.data);
         if(msg.event==='ready'){
             if(date!==msg.data.date){undo=null;limits.clear();}
-            date=msg.data.date;installed=msg.data.installed;draw();
+            cards=msg.data.cards || [];date=msg.data.date;installed=msg.data.installed;draw();
             const header=document.querySelector('header time');
             if(header)header.textContent=new Date(date+'T12:00:00').toLocaleDateString('ru',{day:'numeric',month:'long',weekday:'short'});
         }

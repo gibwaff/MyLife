@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "applicationId": "app.mylife.shell",
+  "versionCode": 12,
+  "versionName": "0.9.0",
+  "publishedAt": "2026-12-30T11:19:14.5842780Z",
+  "minSdk": 26,
+  "apkUrl": "MyLife-12.apk",
+  "size": 1845704,
+  "sha256": "55088c023a8d7f83c626bb4108bb7a8f2e4e55a36549be8e1f9867390eb8794e",
+  "signer": "d2abe56d515b72b7f1bbe4bef6ade820987a1a1c21f6c118926a3ac45d1a0e57",
+  "changes": "Карточки модулей сообщества в Сегодня. Дневник чтения с дневной целью и офлайн-учётом страниц."
+}

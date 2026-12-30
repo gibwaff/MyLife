@@ -13,6 +13,34 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[28],manifest=Config.NONE)
 class TodayTest {
+    @Test fun cardsFollowConsentOwnerAndLocalDate() {
+        val store=Workspace(RuntimeEnvironment.getApplication())
+        try {
+            val db=store.writableDatabase
+            val date=LocalDate.parse("2026-12-30")
+            val today=Today(db){date}
+            fun cards()=today.read {}.getJSONArray("cards")
+            for(id in listOf("test.one","test.two")) {
+                db.execSQL("INSERT INTO modules(id,author,manifest) VALUES(?,?,?)",arrayOf(id,id,"""{"todayCard":1,"dataSchema":1,"name":"Reading"}"""))
+                moduleCall(db,id,"storage.put",JSONObject().put("key","mylife.today").put("value",
+                    JSONObject().put("date",date.toString()).put("title",id).put("summary","12 / 20")))
+            }
+            assertEquals(0,cards().length())
+            db.execSQL("INSERT INTO today_sources VALUES('test.one','test.one'),('test.two','wrong')")
+            assertEquals("test.one",cards().getJSONObject(0).getString("title"))
+            assertEquals(1,cards().length())
+            assertEquals(0,Today(db){date.plusDays(1)}.read {}.getJSONArray("cards").length())
+            store.savePanel("""{"panel":["overview"],"active":"overview"}""","","")
+            val backup=store.archive()
+            db.delete("today_sources",null,null)
+            store.importArchive(backup)
+            assertEquals(1,cards().length())
+            val value=JSONObject().put("date",date.toString()).put("title","x".repeat(81)).put("summary","12 / 20")
+            moduleCall(db,"test.one","storage.put",JSONObject().put("key","mylife.today").put("value",value))
+            assertEquals(0,cards().length())
+        } finally {store.close()}
+    }
+
     @Test fun largeDayIsDeliveredInBoundedPages() {
         val store=Workspace(RuntimeEnvironment.getApplication())
         try {

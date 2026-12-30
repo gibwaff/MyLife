@@ -157,6 +157,24 @@ class ModuleCatalogActivity : Activity() {
         if(latest!=null && (local==null || latest.getInt("versionCode")>local.getInt("versionCode")))
             cards.addView(button(if(local==null) "Установить" else "Обновить до "+latest.getString("version"),true) {confirmInstall(latest)},block())
         if(local!=null) {
+            if(local.opt("todayCard")==1) {
+                val db=repository.store.writableDatabase
+                val args=arrayOf(id,local.getString("sourceUrl"))
+                val enabled=db.rawQuery("SELECT 1 FROM today_sources WHERE module=? AND owner=?",args).use { it.moveToFirst() }
+                cards.addView(android.widget.Switch(this).apply {
+                    text="Показывать в Сегодня"
+                    minHeight=dp(48)
+                    isChecked=enabled
+                    setOnCheckedChangeListener { _,checked ->
+                        if(checked) db.execSQL("INSERT OR IGNORE INTO today_sources VALUES(?,?)",args)
+                        else db.delete("today_sources","module=? AND owner=?",args)
+                    }
+                },block())
+                cards.addView(button("Открыть модуль") {
+                    setResult(RESULT_OK,Intent().putExtra("openModule",id))
+                    finish()
+                },block())
+            }
             val panel=JSONObject(repository.store.panel() ?: "{}").optJSONArray("panel")
             val ids=panel?.let { (0 until it.length()).map(it::getString) }.orEmpty()
             if(id !in ids) cards.addView(button(if(ids.size<6) "На панель" else "Настроить заполненную панель") {

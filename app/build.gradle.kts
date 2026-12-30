@@ -17,8 +17,8 @@ android {
         resValue("string", "community_repository", "gibwaff/MyLife-catalog")
         minSdk = 26
         targetSdk = 35
-        versionCode = providers.gradleProperty("releaseCode").orElse("11").get().toInt()
-        versionName = providers.gradleProperty("releaseName").orElse("0.8.0").get()
+        versionCode = providers.gradleProperty("releaseCode").orElse("12").get().toInt()
+        versionName = providers.gradleProperty("releaseName").orElse("0.9.0").get()
     }
     signingConfigs {
         if (System.getenv("MYLIFE_KEYSTORE") != null) create("personal") {

@@ -30,6 +30,7 @@ if (pin && modules[pin] && state.panel.length < limit) {
     state = configure(state, 'add', pin);
     MyLife.save(JSON.stringify(state), 'add', pin);
 }
+let temporaryModule=window.MyLife?.takeModule?.() || "";
 const trail = [];
 const screen = document.querySelector('#screen');
 function badge(m) { return `<span class="badge ${m.color}">${icon(m.id)}</span>`; }
@@ -73,10 +74,12 @@ function render(action = '', moduleId = '') {
     } catch { document.querySelector('#status').textContent = 'Хранилище недоступно'; }
 }
 function displayCurrentModule() {
-    window.MyLife?.displayModule?.(modules[state.active]?.external ? state.active : '', Math.ceil(document.querySelector('footer').getBoundingClientRect().height));
+    window.MyLife?.displayModule?.(temporaryModule || (modules[state.active]?.external ? state.active : ''), Math.ceil(document.querySelector('footer').getBoundingClientRect().height));
 }
 window.addEventListener('resize', displayCurrentModule);
+window.openTodayModule=id=>{temporaryModule=id;displayCurrentModule();};
 function openScreen(id) {
+    temporaryModule="";
     state.active = id;
     render();
     document.querySelector('#scroll').scrollTop = 0;
@@ -85,6 +88,7 @@ function openScreen(id) {
     heading.focus({preventScroll:true});
 }
 window.goBack = () => {
+    if(temporaryModule){temporaryModule="";render();return true;}
     if(screen.querySelector('[data-return]')) {render();return true;}
     while (trail.length) {
         const id = trail.pop();
@@ -102,6 +106,7 @@ document.addEventListener('click', event => {
     if(button.hasAttribute('data-return')) {render();return;}
     if (button.dataset.tool && window.MyLife) MyLife.open(button.dataset.tool);
     const {open, action, id} = button.dataset;
+    if(open && temporaryModule && open===state.active){openScreen(open);return;}
     if (open && open !== state.active) { trail.push(state.active); openScreen(open); }
     if (action) {
         state = configure(state, action, id);
